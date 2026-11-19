@@ -4,6 +4,7 @@ import com.facebook.stetho.okhttp3.StethoInterceptor
 import com.mosl.mobile.volunteer.coredata.interceptor.EncryptionInterceptor
 import com.mosl.mobile.volunteer.coredata.util.CertPinProvider
 import com.mosl.mobile.volunteer.coredata.util.HttpListenerFactory
+import com.mosl.mobile.volunteer.coredata.util.interceptors.ApiFileLoggingInterceptor
 import com.mosl.mobile.volunteer.coredata.util.interceptors.CacheInterceptor
 import com.mosl.mobile.volunteer.coredata.util.interceptors.HeaderInterceptor
 import dagger.Module
@@ -55,11 +56,13 @@ class DebugDataModule {
   internal fun provideOkHttpClient(
     @Named("BaseOkClient") okHttpClient: OkHttpClient,
     loggingInterceptor: HttpLoggingInterceptor,
-    encryptionInterceptor: EncryptionInterceptor
+    encryptionInterceptor: EncryptionInterceptor,
+    apiFileLoggingInterceptor: ApiFileLoggingInterceptor
   ): OkHttpClient {
     return okHttpClient.newBuilder()
       .addInterceptor(loggingInterceptor)
       .addInterceptor(encryptionInterceptor)
+      .addInterceptor(apiFileLoggingInterceptor)
       .build()
   }
 
@@ -70,13 +73,15 @@ class DebugDataModule {
       @Named("BaseOkClient") okHttpClient: OkHttpClient,
       headerInterceptor: HeaderInterceptor,
       loggingInterceptor: HttpLoggingInterceptor,
-      encryptionInterceptor: EncryptionInterceptor
+      encryptionInterceptor: EncryptionInterceptor,
+      apiFileLoggingInterceptor: ApiFileLoggingInterceptor
   ): OkHttpClient {
     return okHttpClient.newBuilder()
       .addInterceptor(headerInterceptor)
       .addInterceptor(loggingInterceptor)
       .addInterceptor(encryptionInterceptor)
       .addInterceptor(loggingInterceptor)
+      .addInterceptor(apiFileLoggingInterceptor)
       .build()
   }
 }

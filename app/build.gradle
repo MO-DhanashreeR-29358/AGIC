@@ -1,9 +1,11 @@
 apply plugin: 'com.android.application'
 apply plugin: 'kotlin-android'
-apply plugin: 'kotlin-parcelize'
 apply plugin: 'kotlin-kapt'
 apply plugin: 'com.google.gms.google-services'
-apply plugin: 'io.fabric'
+apply plugin: 'com.google.firebase.crashlytics'
+apply plugin: 'kotlin-parcelize'
+
+
 
 //def gitSha() {
 //    def p = 'git rev-parse --short HEAD'.execute([], project.rootDir)
@@ -118,8 +120,9 @@ android {
         debug {
             applicationIdSuffix '.debug'
             multiDexEnabled true
-            ext.alwaysUpdateBuildId = false
-            ext.enableCrashlytics = false
+            firebaseCrashlytics {
+                mappingFileUploadEnabled false
+            }
             manifestPlaceholders = [crashlyticsEnabled: false]
         }
         release {

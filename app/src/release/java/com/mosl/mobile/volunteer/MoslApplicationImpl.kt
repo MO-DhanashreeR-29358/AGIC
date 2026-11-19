@@ -1,10 +1,8 @@
 package com.mosl.mobile.volunteer
 
-import com.crashlytics.android.Crashlytics
 import com.jakewharton.threetenabp.*
 import dagger.android.AndroidInjector
 import dagger.android.DaggerApplication
-import io.fabric.sdk.android.Fabric
 import io.reactivex.plugins.RxJavaPlugins
 import timber.log.Timber
 
@@ -20,7 +18,7 @@ class MOSLApplicationImpl : MOSLApplication() {
 
     RxJavaPlugins.setErrorHandler { throwable -> Timber.tag("RxError").e(throwable) }
     AndroidThreeTen.init(this)
-    Fabric.with(this, Crashlytics())
+    // Firebase Crashlytics initialises automatically, no Fabric.with(...) needed.
 
   }
 

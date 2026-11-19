@@ -3,6 +3,7 @@ package com.mosl.mobile.volunteer.coredata
 import com.mosl.mobile.volunteer.coredata.interceptor.EncryptionInterceptor
 import com.mosl.mobile.volunteer.coredata.util.CertPinProvider
 import com.mosl.mobile.volunteer.coredata.util.HttpListenerFactory
+import com.mosl.mobile.volunteer.coredata.util.interceptors.ApiFileLoggingInterceptor
 import com.mosl.mobile.volunteer.coredata.util.interceptors.CacheInterceptor
 import com.mosl.mobile.volunteer.coredata.util.interceptors.HeaderInterceptor
 import dagger.Module
@@ -22,8 +23,9 @@ class DataModule {
     companion object {
         fun createOkHttpClient(pinner: CertificatePinner?): OkHttpClient.Builder {
             val builder = OkHttpClient.Builder()
-                .readTimeout(20, TimeUnit.SECONDS)
-                .connectTimeout(20, TimeUnit.SECONDS)
+                .readTimeout(300, TimeUnit.SECONDS)
+                .connectTimeout(300, TimeUnit.SECONDS)
+                .writeTimeout(300, TimeUnit.SECONDS)
 //            if (pinner != null) {
 //                builder.certificatePinner(pinner)
 //            }
@@ -52,10 +54,12 @@ class DataModule {
     @Singleton
     internal fun provideOkHttpClient(
         @Named("BaseOkClient") okHttpClient: OkHttpClient,
-        encryptionInterceptor: EncryptionInterceptor
+        encryptionInterceptor: EncryptionInterceptor,
+        apiFileLoggingInterceptor: ApiFileLoggingInterceptor
     ): OkHttpClient {
         return okHttpClient.newBuilder()
             .addInterceptor(encryptionInterceptor)
+            .addInterceptor(apiFileLoggingInterceptor)
             .build()
     }
 
@@ -65,11 +69,13 @@ class DataModule {
     internal fun provideInternalAPIOkHttpClient(
         @Named("BaseOkClient") okHttpClient: OkHttpClient,
         headerInterceptor: HeaderInterceptor,
-        encryptionInterceptor: EncryptionInterceptor
+        encryptionInterceptor: EncryptionInterceptor,
+        apiFileLoggingInterceptor: ApiFileLoggingInterceptor
     ): OkHttpClient {
         return okHttpClient.newBuilder()
             .addInterceptor(headerInterceptor)
             .addInterceptor(encryptionInterceptor)
+            .addInterceptor(apiFileLoggingInterceptor)
             .build()
     }
 
