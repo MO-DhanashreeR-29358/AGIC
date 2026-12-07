@@ -33,9 +33,14 @@ interface AGICApi {
         @Body request: LoginInfo
     ): UserResponse
 
-    @POST("GetClientDetails")
+    /**
+     * Returns the full envelope (not just Data) because Token / IsActive / IsExpiredOn
+     * are top-level fields. Being BaseResponseAgic, MOSLResponseWrapper does not unwrap it.
+     * This is the only API that is called WITHOUT the auth token header.
+     */
+    @POST(GET_CLIENT_DETAILS)
 //    @POST("GetRMData")
-    fun userLogin(@Body request: LoginInfoRequest): Observable<LoginInfoResponse>
+    fun userLogin(@Body request: LoginInfoRequest): Observable<BaseResponseAgic<LoginInfoResponse>>
 
     @POST("GetBroucherDetails")
     fun getBrochureData(): Observable<BaseResponseAgic<List<NewsLetterResponseItem>>>
@@ -79,6 +84,12 @@ interface AGICApi {
 
     companion object {
         const val CACHE_FOR_4HRS = "Cache-For: 240"
+
+        /** Login API - no token header is sent to it. */
+        const val GET_CLIENT_DETAILS = "GetClientDetails"
+
+        /** Called by TokenAuthInterceptor when a token has expired. */
+        const val GET_REFRESH_TOKEN = "getRefreshToken"
     }
 
 }

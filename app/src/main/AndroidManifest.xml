@@ -75,10 +75,6 @@
             android:resource="@array/preloaded_fonts" />
 
         <meta-data
-            android:name="io.fabric.ApiKey"
-            android:value="dda79f66330d41eeba7f4fcf83cfc3d519aaf942"/>
-
-        <meta-data
             android:name="firebase_crashlytics_collection_enabled"
             android:value="${crashlyticsEnabled}" />
     </application>

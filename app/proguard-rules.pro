@@ -45,7 +45,8 @@
 -keep class com.google.android.gms.internal.firebase_remote_config.** { *; }
 -keepclassmembers class com.google.android.gms.internal.firebase_remote_config.** { *; }
 -dontwarn com.google.firebase.remoteconfig.**
--keep class **.ApiLoggerInterceptor { *; }
+-keep class **.ApiFileLogger { *; }
+-keep class **.ApiFileLoggingInterceptor { *; }
 
 # --- Keep attributes needed for reflection-based (de)serialization ---
 -keepattributes Signature, InnerClasses, EnclosingMethod

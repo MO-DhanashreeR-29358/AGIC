@@ -14,6 +14,11 @@
 
             <pin digest="SHA-256">ZFCKi+0rr8mCcBELg5phEk+sFjkOOuKVOYDb+7fi81I=</pin>
 
+            <!-- New chain (Dec 2026): GlobalSign GCC R46 OV TLS CA 2025 (intermediate) -->
+            <pin digest="SHA-256">nZ4QsWxivBcuuFkI8dXgfa0Pb2o1sjZ8hKx6h+729xw=</pin>
+            <!-- New chain (Dec 2026): GlobalSign Root R46 (backup) -->
+            <pin digest="SHA-256">rn+WLLnmp9v3uDP7GPqbcaiRdd+UnCMrap73yz3yu/w=</pin>
+
         </pin-set>
     </domain-config>
 </network-security-config>

@@ -4,8 +4,10 @@ import com.facebook.stetho.okhttp3.StethoInterceptor
 import com.mosl.mobile.coredata.interceptor.EncryptionInterceptor
 import com.mosl.mobile.coredata.util.CertPinProvider
 import com.mosl.mobile.coredata.util.HttpListenerFactory
+import com.mosl.mobile.coredata.util.interceptors.ApiFileLoggingInterceptor
 import com.mosl.mobile.coredata.util.interceptors.CacheInterceptor
 import com.mosl.mobile.coredata.util.interceptors.HeaderInterceptor
+import com.mosl.mobile.coredata.util.interceptors.TokenAuthInterceptor
 import dagger.Module
 import dagger.Provides
 import mosl.trading.annotation.InternalAPIClient
@@ -55,11 +57,13 @@ class DebugDataModule {
   internal fun provideOkHttpClient(
     @Named("BaseOkClient") okHttpClient: OkHttpClient,
     loggingInterceptor: HttpLoggingInterceptor,
-    encryptionInterceptor: EncryptionInterceptor
+    encryptionInterceptor: EncryptionInterceptor,
+    apiFileLoggingInterceptor: ApiFileLoggingInterceptor
   ): OkHttpClient {
     return okHttpClient.newBuilder()
       .addInterceptor(loggingInterceptor)
       .addInterceptor(encryptionInterceptor)
+      .addInterceptor(apiFileLoggingInterceptor)
       .build()
   }
 
@@ -69,14 +73,19 @@ class DebugDataModule {
   internal fun provideInternalAPIOkHttpClient(
     @Named("BaseOkClient") okHttpClient: OkHttpClient,
     headerInterceptor: HeaderInterceptor,
+    tokenAuthInterceptor: TokenAuthInterceptor,
     loggingInterceptor: HttpLoggingInterceptor,
-    encryptionInterceptor: EncryptionInterceptor
+    encryptionInterceptor: EncryptionInterceptor,
+    apiFileLoggingInterceptor: ApiFileLoggingInterceptor
   ): OkHttpClient {
     return okHttpClient.newBuilder()
       .addInterceptor(headerInterceptor)
+      // Before encryption: works on plain request / decrypted response, refresh + replay get encrypted.
+      .addInterceptor(tokenAuthInterceptor)
       .addInterceptor(loggingInterceptor)
       .addInterceptor(encryptionInterceptor)
       .addInterceptor(loggingInterceptor)
+      .addInterceptor(apiFileLoggingInterceptor)
       .build()
   }
 }

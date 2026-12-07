@@ -10,7 +10,7 @@ fun LoginRequest.mapToLoginRequest(): LoginInfoRequest {
     )
 }
 
-fun LoginInfoResponse.mapToLoginResponse(): User {
+fun LoginInfoResponse.mapToLoginResponse(isActive: String? = null): User {
     return User(
         clientId = clientId,
         fundId = fundId,
@@ -25,6 +25,7 @@ fun LoginInfoResponse.mapToLoginResponse(): User {
         contactMobile3 = contactMobile3,
         day = day,
         role = role,
-        clientIDCard = clientIDCard
+        clientIDCard = clientIDCard,
+        isActive = isActive
     )
 }

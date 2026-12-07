@@ -67,7 +67,7 @@ class MockMoslApiServiceImpl(
         TODO("not implemented") //To change body of created functions use File | Settings | File Templates.
     }
 
-    override fun userLogin(request: LoginInfoRequest): Observable<LoginInfoResponse> {
+    override fun userLogin(request: LoginInfoRequest): Observable<BaseResponseAgic<LoginInfoResponse>> {
         TODO("not implemented") //To change body of created functions use File | Settings | File Templates.
     }
 

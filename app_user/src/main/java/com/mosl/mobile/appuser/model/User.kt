@@ -16,6 +16,8 @@ data class User(
     @JvmField val day: String,
     @JvmField val role: String,
     @JvmField val clientIDCard: String,
+    /** IsActive from the GetClientDetails envelope (currently null from the API). */
+    @JvmField val isActive: String? = null,
 
 ) {
     fun contactList(): List<ContactListItemData> {

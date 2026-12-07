@@ -1,5 +1,4 @@
 object Versions {
-    const val fabric = "1.31.0"
     const val dexCountGradlePlugin = "0.8.6"
     const val errorProne = "0.0.13"
     const val okIo = "1.17.4"
@@ -29,7 +28,7 @@ object Versions {
     const val securityVersion = "1.1.0-alpha02"
     const val googleServices = "4.3.15"
     const val detektVersion = "1.10.0"
-    const val firebaseCrashlytics = "2.9.1"
+    const val firebaseCrashlytics = "2.9.9"
 }
 
 object AgicDependencies {
@@ -50,7 +49,8 @@ object PluginsDependencies {
         "org.jetbrains.kotlin:kotlin-gradle-plugin:${Versions.kotlinVersion}"
     const val errorPronePlugin =
         "net.ltgt.gradle:gradle-errorprone-plugin:${Versions.errorProne}"
-    const val fabricPlugin = "io.fabric.tools:gradle:${Versions.fabric}"
+    const val firebaseCrashlyticsPlugin =
+        "com.google.firebase:firebase-crashlytics-gradle:${Versions.firebaseCrashlytics}"
 
     const val androidApplication = "com.android.application"
     const val kotlinAndroid = "kotlin-android"
@@ -103,7 +103,7 @@ object FirebaseDependencies {
     const val messaging = "com.google.firebase:firebase-messaging:19.0.1"
     const val perf = "com.google.firebase:firebase-perf:18.0.1"
     const val remoteConfig = "com.google.firebase:firebase-config:18.0.0"
-    const val crashlytics = "com.crashlytics.sdk.android:crashlytics:2.10.1"
+    const val crashlytics = "com.google.firebase:firebase-crashlytics:18.3.7"
     const val jobDispatcher = "com.firebase:firebase-jobdispatcher:0.8.6"
 }
 

@@ -1,6 +1,7 @@
 package com.mosl.mobile.appuser.login
 
 import com.mosl.mobile.appuser.model.User
+import com.mosl.mobile.appuser.token.AuthTokenManager
 import com.mosl.mobile.login.UserCache
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -11,7 +12,8 @@ import javax.inject.Singleton
  */
 @Singleton
 class UserManagerImpl @Inject internal constructor(
-    private val userCache: UserCache
+    private val userCache: UserCache,
+    private val authTokenManager: AuthTokenManager
 ) : UserManager {
 
     private var user: User?
@@ -62,6 +64,7 @@ class UserManagerImpl @Inject internal constructor(
     override fun doLogout() {
         user=null
         userCache.clearUser()
+        authTokenManager.clear()
     }
 
 }
