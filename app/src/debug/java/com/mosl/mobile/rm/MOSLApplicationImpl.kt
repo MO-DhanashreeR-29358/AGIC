@@ -2,9 +2,8 @@ package com.mosl.mobile.rm
 
 import android.content.Context
 import androidx.multidex.MultiDex
-import com.crashlytics.android.Crashlytics
-import com.crashlytics.android.core.CrashlyticsCore
 import com.facebook.stetho.Stetho
+import com.google.firebase.crashlytics.FirebaseCrashlytics
 import com.jakewharton.threetenabp.AndroidThreeTen
 import com.mosl.mobile.rm.BuildConfig
 import com.mosl.app.core.utils.matchesService
@@ -13,7 +12,6 @@ import com.mosl.debugview.LumberYard
 //import com.squareup.leakcanary.LeakCanary
 import dagger.android.AndroidInjector
 import dagger.android.DaggerApplication
-import io.fabric.sdk.android.Fabric
 import io.reactivex.plugins.RxJavaPlugins
 import timber.log.Timber
 import javax.inject.Inject
@@ -55,10 +53,8 @@ class MOSLApplicationImpl : MOSLApplication() {
                 .enableWebKitInspector(Stetho.defaultInspectorModulesProvider(this))
                 .build()
         )
-        // TODO SET CORE variable in fabric during PRODUCTION RELEASE
-        //Disable crashlytics while keeping answers enabled on debug builds.
-        val core = CrashlyticsCore.Builder().disabled(BuildConfig.DEBUG).build()
-        Fabric.with(this, Crashlytics(), core)
+        //Disable crashlytics on debug builds.
+        FirebaseCrashlytics.getInstance().setCrashlyticsCollectionEnabled(!BuildConfig.DEBUG)
 
         lumberYard.cleanUp()
         Timber.plant(lumberYard.tree())
