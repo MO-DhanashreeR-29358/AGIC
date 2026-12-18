@@ -34,7 +34,7 @@ interface AGICApi {
     ): UserResponse
 
     /**
-     * Returns the full envelope (not just Data) because Token / IsActive / IsExpiredOn
+     * Returns the full envelope (not just Data) because Token / IsActive
      * are top-level fields. Being BaseResponseAgic, MOSLResponseWrapper does not unwrap it.
      * This is the only API that is called WITHOUT the auth token header.
      */
@@ -87,9 +87,6 @@ interface AGICApi {
 
         /** Login API - no token header is sent to it. */
         const val GET_CLIENT_DETAILS = "GetClientDetails"
-
-        /** Called by TokenAuthInterceptor when a token has expired. */
-        const val GET_REFRESH_TOKEN = "getRefreshToken"
     }
 
 }

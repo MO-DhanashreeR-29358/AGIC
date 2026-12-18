@@ -75,7 +75,7 @@ class DataModule {
     ): OkHttpClient {
         return okHttpClient.newBuilder()
             .addInterceptor(headerInterceptor)
-            // Before encryption: works on plain request / decrypted response, refresh + replay get encrypted.
+            // Before encryption: adds the token header to the plain request, reads IsTokenExpired/Token from the decrypted response.
             .addInterceptor(tokenAuthInterceptor)
             .addInterceptor(encryptionInterceptor)
             .addInterceptor(apiFileLoggingInterceptor)

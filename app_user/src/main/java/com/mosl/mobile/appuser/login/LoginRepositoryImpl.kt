@@ -30,12 +30,8 @@ class LoginRepositoryImpl @Inject constructor(
             if (!response.isSuccessful || data == null) {
                 throw ServiceFailureException(response.message)
             }
-            // Save Token + IsExpiredOn globally; used by TokenAuthInterceptor for every other API.
-            authTokenManager.saveSession(
-                userId = data.clientId,
-                token = response.token,
-                isExpiredOn = response.isExpiredOn
-            )
+            // Save Token globally; used by TokenAuthInterceptor for every other API.
+            authTokenManager.saveSession(token = response.token)
             data.saveLoginResponse(response.isActive)
         }
     }
