@@ -1,0 +1,315 @@
+Read
+CertPinProviderImpl.kt
+Your app's certificate pins are out of date. The server agic.motilaloswal.com now sends a new certificate chain, and none of its keys match the pins saved in the app, so Android rejects the connection before any request goes out.
+
+Where it fails: the stack trace ends in NetworkSecurityTrustManager.checkPins. That is Android checking the <pin-set> in app/src/main/res/xml/network_security_config.xml:5, which covers motilaloswal.com and all its subdomains, including the API host. It isn't caused by your new ApiFileLoggingInterceptor; that class only shows up in the trace because the request passes through it.
+
+What the server sends now (I connected to it and computed the SHA-256 key hashes):
+
+
+
+Certificate	Expires	Key hash (pin)
+Leaf: www.motilaloswalalt.com	29-Apr-2027	SLgnT63FUEWVfgJD/wmKaP4bWPJdJS59VWpcdG+8hBs=
+Intermediate: GlobalSign GCC R46 OV TLS CA 2025	23-Jun-2029	nZ4QsWxivBcuuFkI8dXgfa0Pb2o1sjZ8hKx6h+729xw=
+Root: GlobalSign Root R46	2046	rn+WLLnmp9v3uDP7GPqbcaiRdd+UnCMrap73yz3yu/w=
+None of these is among the 8 pins in network_security_config.xml. The server's certificate was most likely renewed onto GlobalSign's new "2025" intermediate.
+
+Fix: add the new pins to the <pin-set>. Pinning the intermediate and the root is more robust than pinning the leaf, because it survives future certificate renewals:
+
+
+
+<!-- GlobalSign GCC R46 OV TLS CA 2025 (intermediate) -->
+<pin digest="SHA-256">nZ4QsWxivBcuuFkI8dXgfa0Pb2o1sjZ8hKx6h+729xw=</pin>
+<!-- GlobalSign Root R46 (backup) -->
+<pin digest="SHA-256">rn+WLLnmp9v3uDP7GPqbcaiRdd+UnCMrap73yz3yu/w=</pin>
+Also update app/src/production/java/com/mosl/mobile/CertPinProviderImpl.kt:15. Its OkHttp pinner for *.motilaloswal.com only has the two old hashes, so production builds will fail at that check next, even after the XML is fixed. Add the same two sha256/... values there.
+
+Two things to check before shipping:
+
+Confirm the new hashes with your backend or infra team. I took them from my own connection, and on a corporate network with SSL inspection they could differ. The chain I got was a genuine GlobalSign one, so that seems unlikely here.
+Keep the old pins for now, so users of older builds and any servers still on the old certificate keep working. Remove them after the switch is finished.
+Want me to make both edits?
+
+
+
+
+3 weeks ago
+PLease make this both edits and explain this chnages step by step in claudeWork/token_implementation.md file
+3 weeks ago
+·
+
+
+
+
+Created 1 file, Edited 2 files
++107−1
+
+Edited
+network_security_config.xml
++5
+
+Edited
+CertPinProviderImpl.kt
++5−1
+
+Created
+token_implementation.md
++97
+I've made both edits and written the step-by-step explanation. I haven't built or run the app, so the fix isn't tested on a device yet.
+
+The changes:
+
+app/src/main/res/xml/network_security_config.xml: added the pins for the server's new certificate authority (GlobalSign GCC R46 OV TLS CA 2025) and its root (GlobalSign Root R46). This fixes the Pin verification failed error in your stack trace, which comes from Android's own check.
+app/src/production/java/com/mosl/mobile/CertPinProviderImpl.kt: added the same two pins to the *.motilaloswal.com entry. Without this, production builds would get past Android's check and then fail at OkHttp's pin check.
+I kept the old pins in both files, so any server still on the old certificate keeps working.
+
+The explanation is in claudeWork/token_implementation.md. It covers the error, how pinning works in this project, the root cause, how the new pins were calculated, each change, why I pinned these two certificates and not the server's own, and a testing checklist.
+
+Before you ship:
+
+Ask your backend or infra team to confirm the two new pins.
+Run both the internal/debug and production builds and check that API calls go through.
+3 files changed
+Undo
+network_security_config.xml
++5
+−0
+CertPinProviderImpl.kt
++5
+−1
+token_implementation.md
++97
+−0
+Total
++107
+−1
+
+
+
+3 weeks ago
+PLease check in this project encryption is disabled for some previous requiremnts while api calling , please enable encryption and decryption , write the step by step changes guide in token_implementation.md file , dont erase existing documentation in this md file , just append new changes in it.
+AGICApi.kt
+3 weeks ago
+·
+
+
+
+
+Read 7 files, Searched code
+, 2 other actions, 1 failed
+Encryption was disabled in commit 199d99d, which replaced the encrypt/decrypt logic in both EncryptionInterceptor files with a pass-through. I'm restoring it in both now.
+
+
+Edited 2 files
++205
+
+Updated
+EncryptionInterceptor.kt
++98
+
+Updated
+EncryptionInterceptor.kt
++107
+Both interceptors are rewritten. Next I'll compile the module to check them.
+
+
+PowerShell
+Failed
+The shell is picking up Java 8, so I'll point the build at Android Studio's bundled JDK.
+
+
+PowerShell
+Both debug and release compile. Now I'll add the guide to the end of the md file.
+
+
+Edited
+token_implementation.md
++105
+I've turned API encryption and decryption back on and added the step-by-step guide to the end of claudeWork/token_implementation.md, keeping everything that was already in it. Both the debug and release builds of core_data compile. I haven't run the app, so the encrypted calls aren't tested against the server yet.
+
+What was wrong: commit 199d99d (16-Apr-2026) commented out the encrypt/decrypt code in both copies of EncryptionInterceptor (one used by debug builds, one by release builds). It put a version in its place that sent and received plain JSON and only logged it.
+
+What I changed in both files:
+
+Requests: POST request bodies are encrypted with AESEncryptor again. GET requests without a body go through unchanged, as before.
+Responses: response bodies are decrypted again. The code that saves the server date for schedule, corporate schedule, notifications and bytes caching works as before.
+Bug fix: when decryption failed, the original code returned a response whose body had already been read, which would make Retrofit crash with closed. The new code passes the server's original text through instead.
+Logging:
+Release: I removed the logs that printed full API request and response bodies.
+Debug: the readable JSON is logged under the Logcat tag EncryptionInterceptor. The OkHttp logger and ApiFileLoggingInterceptor will now show encrypted text, which is expected.
+A correction to my earlier pinning answer: the OkHttp pins I added to CertPinProviderImpl.kt have no effect yet. The line builder.certificatePinner(pinner) is commented out in core_data/.../DataModule.kt:28, so only the pins in network_security_config.xml are being checked. I've added a note about this to the md file. Tell me if you want that line turned back on.
+
+Before testing: check with the backend team that the UAT and production APIs expect encrypted requests and send encrypted responses. If the server still works in plain JSON, POST calls will fail now. In a debug build, Logcat will show Could not decrypt warnings when a response isn't encrypted.
+
+3 files changed
+Undo
+EncryptionInterceptor.kt
++98
+−0
+EncryptionInterceptor.kt
++107
+−0
+token_implementation.md
++105
+−0
+Total
++310
+−0
+
+
+
+3 weeks ago
+PLease check in this project branch encryption is disabled for some previous requiremnts while api calling , please enable encryption and decryption , write the step by step changes guide in claudeWork/token_implementation.md file
+AndroidManifest.xml
+3 weeks ago
+·
+
+
+
+
+Read 2 files
+, 1 other action
+You've switched to the feature_rm_view_dev_local_artifacts branch, and encryption is disabled the same way there. I'll check this branch's wiring and the md file before editing.
+
+
+Searched code
+, 1 other action
+The interceptor is wired the same way on this branch, and claudeWork/token_implementation.md doesn't exist here, so I'll create it. Applying the same fix to both interceptors:
+
+
+Edited 2 files
+, 1 other action, 1 failed
++205
+I'm reading your edits to the debug interceptor before going on. The mosl_api build fails because Android Studio's JDK 21 is too new for this branch's Kotlin, which my change didn't cause, so I'm looking for a JDK 17.
+
+
+Read EncryptionInterceptor.kt
+, 1 other action, 1 failed
+Your debug file matches what I wrote. Retrying the build with JDK 17:
+
+
+PowerShell
+Both debug and release compile. Now I'll write the guide.
+
+
+Created
+token_implementation.md
++128
+Encryption and decryption are back on for API calls on feature_rm_view_dev_local_artifacts (the branch you're now on). The core_data module compiles in both debug and release. I haven't run the app, so the encrypted calls aren't tested against the server yet.
+
+What was wrong: both copies of EncryptionInterceptor (one used by debug builds, one by release builds) had the encrypt/decrypt code commented out. A version that sent and received plain JSON had been put in its place. The release copy was also printing full API requests, headers and responses to Logcat.
+
+What I changed in both files:
+
+Requests: POST request bodies are encrypted with AESEncryptor again. GET requests without a body go through unchanged, as before.
+Responses: response bodies are decrypted again. The code that saves the server date for schedule, corporate schedule, notifications and bytes caching works as before.
+Bug fix: when decryption failed, the original code returned a response whose body had already been read, which would make Retrofit crash with closed. The new code passes the server's original text through instead.
+Logging:
+Release: I removed the API body logging.
+Debug: the readable JSON is logged under the Logcat tag EncryptionInterceptor.
+The guide: claudeWork/token_implementation.md didn't exist on this branch, so I created it with the step-by-step changes, code snippets and a test checklist. The version from the other branch, with the certificate-pinning notes, isn't in this folder.
+
+Building: this branch needs JDK 17. Android Studio's built-in JDK 21 fails in mosl_api with Unknown Kotlin JVM target: 21; that error is unrelated to these changes. I built with C:\Users\dhanashreeraskar\.jdks\ms-17.0.20 and noted how to set this up in the md file.
+
+Before testing: check with the backend team that this app's APIs expect encrypted requests and send encrypted responses. If the server still works in plain JSON, POST calls will fail.
+
+I will check the additional edits you made.
+
+The only differences between your version of the debug EncryptionInterceptor.kt and mine are line endings and whitespace, which your editor likely converted to Windows CRLF. The code is the same. I read the file back after you saved it, and it compiled in both debug and release, so everything in my previous message still applies.
+
+3 files changed
+Undo
+EncryptionInterceptor.kt
++98
+−0
+EncryptionInterceptor.kt
++107
+−0
+token_implementation.md
++128
+−0
+Total
++333
+−0
+
+
+
+3 weeks ago
+PLease check in this project branch encryption is disabled for some previous requiremnts while api calling , please enable encryption and decryption , write the step by step changes guide in claudeWork/token_implementation.md file
+ApiFileLogger.kt
+3 weeks ago
+·
+
+
+
+
+Searched files, Searched code, Read 5 files
+, 2 other actions, 2 failed
+You're on the volunteer app branch, where encryption is already off in both interceptors, so plain JSON passes through. I'm restoring the encryption now.
+
+Encryption is disabled in both the debug and release EncryptionInterceptor of this volunteer app too, so I'll apply the same fix there.
+
+
+Edited 2 files
+, 1 other action, 1 failed
++200
+This branch is missing gradle-wrapper.jar, so I'll run the Gradle that's already installed under .gradle directly.
+
+
+2 other actions
+Both debug and release compile. I'll check what ApiFileLoggingInterceptor will log now, since it runs after encryption.
+
+
+Created 1 file, Read ApiFileLoggingInterceptor.kt
+, 1 other action
++134
+master doesn't have the wrapper jar either, so I'll correct that suggestion in the md file.
+
+
+Edited
+token_implementation.md
++1−7
+Encryption and decryption are back on for API calls on feature_dev_volunteer_local_artifacts_updated (the volunteer app). The core_data module compiles in both debug and release. I haven't run the app, so the encrypted calls aren't tested against the server yet.
+
+What was wrong: both copies of EncryptionInterceptor (one used by debug builds, one by release builds) had the encrypt/decrypt code commented out. A version that sent and received plain JSON had been put in its place. The release copy was also printing full API requests, headers and responses to Logcat.
+
+What I changed in both files:
+
+Requests: POST request bodies are encrypted with AESEncryptor again. GET requests without a body go through unchanged, as before.
+Responses: response bodies are decrypted again. The code that saves the server date for schedule, corporate schedule, notifications and bytes caching works as before.
+Bug fix: when decryption failed, the original code returned a response whose body had already been read, which would make Retrofit crash with closed. The new code passes the server's original text through instead.
+Logging:
+Release: I removed the API body logging.
+Debug: the readable JSON is logged under the Logcat tag EncryptionInterceptor.
+The guide: claudeWork/token_implementation.md didn't exist on this branch, so I created it with the step-by-step changes, code snippets and a test checklist.
+
+Decision for you: your new API log file will now contain encrypted text, not readable JSON. ApiFileLoggingInterceptor (which writes the file through ApiFileLogger) runs after encryption. If you want readable JSON in the file, move apiFileLoggingInterceptor above encryptionInterceptor in DataModule.kt and DebugDataModule.kt. That would store unencrypted API data on the device, so check whether your security rules allow it. I left the order as it is.
+
+Building from the command line: gradle/wrapper/gradle-wrapper.jar isn't in the project (it isn't in git on this branch or on master), so gradlew.bat fails. Android Studio builds aren't affected. I built with the Gradle 8.5 already downloaded on your machine and JDK 17; the commands are in the md file.
+
+Before testing: check with the backend team that the volunteer APIs expect encrypted requests and send encrypted responses. If the server still works in plain JSON, POST calls will fail.
+
+3 files changed
+Undo
+EncryptionInterceptor.kt
++93
+−0
+EncryptionInterceptor.kt
++107
+−0
+token_implementation.md
++135
+−7
+Total
++335
+−7
+
+
+
+3 weeks ago
+
+
+Voice input needs a signed-in Claude account. An API key on its own cannot reach dictation.Alt+D
+
+history1.txt
+

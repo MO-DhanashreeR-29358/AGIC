@@ -1,0 +1,62 @@
+D:\D Drive\Dhanashree Rashkar\D Drive\softwear\TestEncryption.exe, Please check this .exe file on mentioned path. this is the utility exe where i can get the encrypted and decrypted values , So please generate same utility in exe format where i can encrypt decrypt text value on button click , for encryption take the reference of AESEncryptor.kt in this project
+AESEncryptor.kt
+last week
+·
+
+
+
+
+Ran 2 commands, Searched files, Read AESEncryptor.kt
+, 3 other actions, 4 failed
+Reading the reference exe's UI strings so the new tool matches it.
+
+
+Extract ASCII and UTF-16 strings from reference exe
+Building a C# WinForms version of the utility, using the same key, IV and cipher as AESEncryptor.kt.
+
+
+Created 1 file, Ran 1 command
++128
+Built. Now checking that the output matches the Java/Kotlin cipher by comparing against OpenSSL.
+
+
+Round-trip test and compare with OpenSSL
+Path-with-spaces issue in the test command; copying the source to the scratchpad instead.
+
+
+Compile and run the round-trip test
+I've built the utility as a Windows exe. It uses the same encryption as AESEncryptor.kt, and a test against OpenSSL produced the same encrypted value.
+
+To run it: double-click D:\D Drive\Dhanashree Rashkar\D Drive\Projects\AGIC_CONFERENCE_ANDROID\tools\AESEncryptionUtility\AESEncryptionUtility.exe. It only needs .NET Framework 4.x, which comes with Windows.
+
+How it works:
+
+Type or paste text in the top box and click Encrypt. The result appears as Base64 in the bottom box.
+Paste an encrypted Base64 value in the top box and click Decrypt to get the plain text back.
+Copy Output, Output → Input and Clear are there for convenience.
+If a value can't be decrypted (bad Base64 or wrong key), it shows an error message instead of crashing.
+Encryption details (same as AESEncryptor.kt):
+
+Cipher is AES/CBC/PKCS5Padding (.NET calls this padding PKCS7; it's the same for AES).
+Key and IV are both 24@b73#7qc23&4dk.
+Encrypted output is Base64 with no line breaks.
+Before decrypting, it removes \n, \r, Output and :, just like the Kotlin decrypt(). So you can paste a server response like Output: xxxx directly.
+Test result: encrypting {"user":"test","pwd":"Abc@123"} gave 7BReUe/1ejgcC7oAl/FHy7u5i0wDYeQIN6HVsCev+dM=. OpenSSL gave the same value with the same key and IV, and decrypting it gave back the original text.
+
+About your TestEncryption.exe: I wasn't allowed to run or fully inspect it, so I only read the text strings inside the file. They show a simple form with two text boxes and two buttons, which my layout follows. They also contain names like SALT, ENCRYPTION_KEY and RijndaelManaged, so your old exe may use a different key or method. As you asked, I followed AESEncryptor.kt, so the new exe's output may not match the old one's.
+
+The source is tools/AESEncryptionUtility/AESEncryptionUtility.cs. The rebuild command is in the comment at the top of the file. I haven't committed anything. Tell me if you want these two files in git, or the exe moved next to your old one in the softwear folder.
+
+AESEncryptionUtility.cs
+Undo
++128
+−0
+
+
+
+last week
+
+
+Voice input needs a signed-in Claude account. An API key on its own cannot reach dictation.Alt+D
+
+mvc_project_claude_logs

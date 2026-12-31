@@ -1,0 +1,267 @@
+Please do step 1nad 2
+
+
+DR
+Load older messages
+
+Ran 2 commands
+I have everything I need, and Android Studio's JDK is available, so I can test the build afterwards. Starting the edits with buildSrc:
+
+
+Edited 5 files, Read build.gradle
++17−19
+The build files are done. Next, the code that used the old Fabric SDK:
+
+
+Edited 3 files, Searched code
++39−12
+Both callers of logCustomEvent are commented out, so CrashlyticsHelper.kt (Fabric Answers) has no active users and can be deleted.
+
+
+Delete Answers helper and check for leftover Fabric references
+Now I'll build both the debug and release variants with Android Studio's JDK 17. Debug and release each have their own code that I changed, so both need to compile.
+
+
+Build production debug and release APKs
+While the build runs, I'll write the migration guide.
+
+
+Created 1 file, Ran 1 command
++275
+The diff looks right. The CrashlyticsHelper.kt deletion is staged separately, which is why it isn't in that list. The build is still running, and I'll update the guide with the result when it finishes.
+
+
+Background command completed · Build production debug and release APKs
+
+Check build result
+The Fabric 403 is resolved, but the build now fails in a kapt step with a JDK module-access error. I'm checking which JDK the build used.
+
+
+Check JDK versions and gradle settings
+The build used Android Studio's bundled JDK 21, which old kapt versions can't handle, so I'm rebuilding with the project's JDK 17.
+
+
+Rebuild debug and release with JDK 17
+Stopped
+The rebuild is running with JDK 17. I'll record the result in section 6 of ClientAppFrabicMigration.md once it finishes.
+
+
+Background task stopped · Background shell command didn't finish before the previous session ended
+
+
+
+last month
+Could not GET 'https://maven.fabric.io/public/io/fabric/tools/gradle/1.31.0/gradle-1.31.0.jar'. Received status code 403 from server: Forbidden
+this same error coming in previous client branch , Please check and resolve this in this branch also , take reference from that branch
+3 weeks ago
+·
+
+
+
+●
+Failed to authenticate: this login reached its time limit and cannot be renewed. Run `claude auth login` to sign in again, or use `claude setup-token` and set CLAUDE_CODE_OAUTH_TOKEN for unattended jobs
+Signed
+
+
+
+3 weeks ago
+Could not GET 'https://maven.fabric.io/public/io/fabric/tools/gradle/1.31.0/gradle-1.31.0.jar'. Received status code 403 from server: Forbidden
+this same error coming in previous client branch , Please check and resolve this in this branch also , take reference from that branch
+3 weeks ago
+·
+
+
+
+The session restarted. Before changing anything, I'll check where the client-branch migration ended up (committed or not) and how the last build finished.
+
+
+Check branch state, client commit, and last build log
+Failed
+The client branch has your commit b519402 fabric.io issue resolved, so I'll use that as the reference.
+
+
+Show the client branch Fabric fix commit
+That commit holds only the guide and the CrashlyticsHelper.kt deletion, while the build-file changes and token work landed in 2bc64dd. I'm pulling just the Fabric-related parts from that one next.
+
+
+Show Fabric-related diffs from client commit
+That's the same migration I made on the client branch. Now I'll find the matching spots on this RM branch, where the package path is com/mosl/mobile/rm/.
+
+
+Find Fabric references on RM branch
+The RM branch has the same Fabric references as the client branch, and its logCustomEvent calls are commented out too. I'm applying the same changes there next.
+
+
+Read 7 files
+Everything matches the client branch. Applying the same edits:
+
+
+Ran 1 command, Edited 8 files
++27−34
+Now I'll build debug and release with JDK 17 (ms-17, the JDK Android Studio uses for this project). The earlier attempt on the client branch with JDK 21 failed in kapt for that reason.
+
+
+Build RM production debug and release with JDK 17
+The build is running. It re-downloads every dependency, so it takes a while (the client build took about 15 minutes). I'll report the result when it finishes.
+
+
+Background command completed · Build RM production debug and release with JDK 17
+
+Check RM build result and APKs
+Failed
+The build didn't actually run. The scratchpad folder I pointed the log at didn't exist yet, so the log redirect failed before Gradle started. I'll create the folder and run it again.
+
+
+Rebuild RM debug and release with JDK 17
+The RM build is running now. I'll report the result when it finishes.
+
+
+Background command completed · Rebuild RM debug and release with JDK 17
+
+Ran 2 commands
+(1 failed)
+The Fabric issue is resolved and dependency resolution passes, but the build now fails reading app/build R.jar, likely from a stale output. I'm cleaning the app module and rebuilding.
+
+
+Clean app module and rebuild debug and release
+Stopped
+The clean rebuild is running. If Android Studio is open on this project, please avoid building from it until this finishes, so the two builds don't overwrite each other's output.
+
+
+Background task stopped · Background shell command didn't finish before the previous session ended
+
+
+
+3 weeks ago
+in my VDI while open emulator getting error popup as the emulator process for Pixel_9A has terminated , what will the root cause
+3 weeks ago
+·
+
+
+
+I'll check this machine directly: whether it supports the hardware virtualization the emulator needs, the emulator's own diagnosis, and its crash logs. I'll also look at how the interrupted RM build ended.
+
+
+Ran 4 commands
+(1 failed)
+I can't see your VDI. This session runs on your HP 245 G7 laptop, and the laptop has no Pixel_9A AVD (only Pixel_9_Pro). So what follows is the usual cause and how to confirm it on the VDI, not something I've checked there.
+
+Likely root cause: the VDI can't run a hypervisor inside itself
+The Android emulator is itself a virtual machine. It needs hardware virtualization (Intel VT-x or AMD-V) through a hypervisor driver: Windows Hypervisor Platform, or Google's AEHD driver. A VDI desktop is already a virtual machine running on a server. It can only run the emulator if IT has turned on nested virtualization for it, and most corporate VDI setups (Citrix, VMware Horizon, Azure Virtual Desktop) leave it off. Without it the emulator can't start its acceleration, and Android Studio reports "The emulator process for AVD Pixel_9A has terminated".
+
+Two other VDI limits can produce the same popup:
+
+No real GPU. If the AVD's graphics setting is Hardware or Automatic, it tries host OpenGL, which a VDI can't provide.
+Not enough RAM. A Pixel 9a image with Android 15 or 16 wants about 2–4 GB on top of Android Studio and Gradle.
+For comparison, your laptop is fine. emulator -accel-check reports "AEHD (version 2.2) is installed and usable", and virtualization is enabled in firmware.
+
+How to confirm on the VDI
+Run these in a Command Prompt on the VDI:
+
+
+
+cd %LOCALAPPDATA%\Android\Sdk\emulator
+emulator -accel-check
+emulator -avd Pixel_9A -verbose
+systeminfo | findstr /i "Hyper-V Virtualization"
+-accel-check will most likely say that no acceleration is available (Hypervisor Platform or AEHD unusable, or VT-x/AMD-V not enabled). That confirms the cause.
+The -verbose run prints the real error just before it exits: acceleration, GPU or memory.
+In the systeminfo output, "Virtualization Enabled In Firmware: No" also confirms it. "A hypervisor has been detected" only tells you the VDI is itself a VM.
+Fixes, best first
+Ask your VDI/IT team to enable nested virtualization for your VDI machine:
+Hyper-V host: Set-VMProcessor -VMName <vm> -ExposeVirtualizationExtensions $true
+VMware: turn on "Expose hardware assisted virtualization to the guest OS"
+Azure: a VM size that supports nested virtualization
+Then turn on Windows Hypervisor Platform inside the VDI (admin rights needed).
+If the error is about graphics: in Device Manager, edit the AVD, set Graphics to Software, then use Cold Boot Now. This fixes GPU crashes only; it doesn't help if acceleration is missing.
+If IT won't enable nested virtualization:
+Use a physical phone, over USB redirection if the VDI allows it, or over Wi-Fi with adb pair / adb connect.
+Or run the emulator on your laptop, which supports it.
+RM branch Fabric migration status
+Done: the same changes as the client branch commit are applied on feature_rm_view_dev_local_artifacts. They are not committed yet.
+Verified: the build gets past the old Fabric 403 now, and the debug variant compiled.
+Not verified: the build stopped (the session ended) before it packaged the APKs and before it got to the release code changes. Please run Build → Rebuild Project with Gradle JDK = ms-17 to confirm, or ask me and I'll run it again.
+
+
+
+3 weeks ago
+now i am getting Device is already activating error while run the application
+AndroidManifest.xml
+3 weeks ago
+·
+
+
+
+"Device is already activating" means Android Studio thinks a launch of that AVD is still in progress. Usually an earlier emulator start crashed or hung and left a process or lock files behind. I'll check this laptop for both. If you're running the app on the VDI, do the same steps there.
+
+
+Check for stuck emulator processes and AVD lock files
+I found the cause on this laptop. The Pixel_9_Pro emulator is still running, but adb can't talk to it:
+
+
+
+Check	Result
+emulator.exe and qemu-system-x86_64.exe	Running, with qemu using about 1.8 GB of RAM
+adb devices	emulator-5554 is offline
+AVD lock files	hardware-qemu.ini.lock and multiinstance.lock are present
+The emulator process started but Android inside it never finished booting, or adb lost its connection to it. Android Studio sees the running instance and its lock files, so when you press Run it won't start the AVD again and shows "Device is already activating". It usually follows a crashed or force-closed start, like the "emulator process has terminated" problem.
+
+To fix it:
+
+Close the emulator window if you can see one. Otherwise stop the stuck processes:
+
+
+taskkill /F /IM qemu-system-x86_64.exe
+taskkill /F /IM emulator.exe
+adb kill-server
+Delete the leftover lock files. Only do this after the processes are gone.
+
+
+del "%USERPROFILE%\.android\avd\Pixel_9_Pro.avd\*.lock"
+In Android Studio, open Device Manager, click ⋮ next to Pixel_9_Pro and choose Cold Boot Now. Wait for the home screen before you press Run.
+If it goes offline again, use Wipe Data from the same menu (this resets the emulator's apps and data). Also set Graphics to Software in the AVD settings.
+If you want, I can run steps 1 and 2 for you. I haven't yet, because they force-close the emulator that's open right now.
+
+If this is the VDI: check that the AVD name in the error (Pixel_9A) is the one you're starting. The same stuck-process and lock-file cleanup applies there. If the VDI still has the nested virtualization problem from before, the emulator will keep hanging or terminating until IT enables it.
+
+
+
+
+3 weeks ago
+Please do step 1nad 2
+3 weeks ago
+·
+
+
+
+
+Stop stuck emulator processes and adb server
+The emulator is stopped. An adb.exe is running again, but that's a new process that Android Studio restarted on its own after kill-server, which is harmless. Now I'll remove the lock files.
+
+
+Delete AVD lock files and verify
+hardware-qemu.ini.lock is a folder (it contains a pid file), so I'll remove that folder.
+
+
+Remove the lock folder and verify none remain
+I did steps 1 and 2 on this laptop. The stuck emulator is gone and the lock files are cleared.
+
+Step 1: I force-stopped the stuck qemu-system-x86_64.exe. emulator.exe had already exited by then. I also stopped the adb server. Android Studio started a fresh adb.exe straight away, which is expected, and adb devices now lists no devices instead of the offline emulator-5554.
+Step 2: I deleted both lock files in the Pixel_9_Pro.avd folder. hardware-qemu.ini.lock turned out to be a folder rather than a file, so I removed it as a folder. No lock files remain.
+Your next step: in Device Manager, click ⋮ next to Pixel_9_Pro, choose Cold Boot Now, and wait for the home screen before you press Run. If it shows as offline or hangs again, use Wipe Data and set Graphics to Software, as in step 4 earlier.
+
+
+
+
+3 weeks ago
+
+
+
+Voice input needs a signed-in Claude account. An API key on its own cannot reach dictation.Alt+D
+
+Ask before edits
+
+
+Copy
+
+Download plugin front log
